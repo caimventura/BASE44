@@ -36,8 +36,12 @@ services:
     command: ["sh", "-ec", "npm ci --no-audit --no-fund && exec npm run dev"]
     volumes:
       - ./api:/app
+      # Documentação técnica servida em /api/public/documentacao (página pública /documentacao).
+      # Montada fora de /app para não criar o ponto de montagem dentro do código da API.
+      - ./DOCUMENTACAO_NETLAB_ACADEMY.md:/docs/DOCUMENTACAO_NETLAB_ACADEMY.md:ro
     environment:
       - DATABASE_URL=postgres://app:app@db:5432/app
+      - DOCS_FILE=/docs/DOCUMENTACAO_NETLAB_ACADEMY.md
       - PORT=8000
       - BASE44_PREVIEW_MODE
     depends_on:

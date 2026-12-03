@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useAuth } from '../lib/auth.jsx'
+import { Link } from '../lib/router.jsx'
 import { api } from '../lib/api.js'
 import { NetworkIcon, BotIcon, ShieldIcon, TerminalIcon, FlaskIcon, CheckIcon } from '../components/icons.jsx'
 
@@ -106,6 +107,9 @@ export default function AuthPage() {
         <p className="auth__note">
           Simulador educativo. Não executa software oficial de nenhum fabricante e os resultados
           são calculados a partir da topologia criada por si.
+        </p>
+        <p className="auth__doclink">
+          <Link to="/documentacao">Documentação técnica do NETLAB ACADEMY</Link>
         </p>
       </section>
 

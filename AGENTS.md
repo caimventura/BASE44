@@ -51,6 +51,10 @@ autenticação só tem o botão "Entrar com a conta de estudante de demonstraç�
     `SimulationPanel`, `NetbotPanel`, `PortPicker`. O NETBOT aplica configurações só depois do
     clique em "Aplicar configuração". `OsiGame` é o jogo DESAFIO OSI (4 níveis).
 - **`api/db/schema.sql`** — schema idempotente, reaplicado em cada arranque pelo serviço `migrate`.
+- **Documentação pública** — `GET /api/public/documentacao` devolve o `DOCUMENTACAO_NETLAB_ACADEMY.md`
+  (montado no contentor `api` em `/docs/DOCUMENTACAO_NETLAB_ACADEMY.md`, lido via `DOCS_FILE`);
+  `?download=1` envia-o como anexo. A página `/documentacao` é renderizada antes do gate de
+  autenticação (como `/partilhar/:slug`) e usa `react-markdown` + `remark-gfm`.
 
 ## Non-obvious things
 

@@ -1,4 +1,5 @@
 import express from 'express'
+import { readFile } from 'node:fs/promises'
 import { pool } from './db.js'
 import { attachUser, authRouter } from './auth.js'
 import { projectsRouter } from './projects.js'
@@ -17,6 +18,25 @@ app.get('/api/health', async (_req, res) => {
     res.json({ ok: true, database: 'up' })
   } catch (error) {
     res.status(503).json({ ok: false, database: 'down', error: error.message })
+  }
+})
+
+// Documentação técnica pública: o mesmo ficheiro Markdown usado pela página /documentacao.
+// Não expõe dados de utilizadores nem credenciais privadas.
+const DOCS_PATH =
+  process.env.DOCS_FILE || new URL('../DOCUMENTACAO_NETLAB_ACADEMY.md', import.meta.url)
+
+app.get('/api/public/documentacao', async (req, res) => {
+  try {
+    const markdown = await readFile(DOCS_PATH, 'utf8')
+    res.setHeader('Content-Type', 'text/markdown; charset=utf-8')
+    res.setHeader('Cache-Control', 'no-cache')
+    if (req.query.download === '1') {
+      res.setHeader('Content-Disposition', 'attachment; filename="DOCUMENTACAO_NETLAB_ACADEMY.md"')
+    }
+    res.send(markdown)
+  } catch {
+    res.status(404).json({ error: 'Documentação indisponível.' })
   }
 })
 

@@ -13,9 +13,10 @@ Este documento descreve o código da versão mais recente do repositório:
 - O código está num monorepo: `api/` (backend) e `web/` (frontend), mais `api/db/schema.sql`
   e `docker-compose.base44.yml`.
 
-A branch onde este ficheiro foi criado (`app-documentation-logic`) contém apenas documentação;
-o código da aplicação vive nas branches acima. Se for preciso alterar a app, o trabalho deve
-ser feito sobre essa base de código, não sobre este ficheiro.
+O ficheiro vive na raiz do repositório e é servido pela própria aplicação: a API expõe-o em
+`GET /api/public/documentacao` (com `?download=1` para descarregar como anexo) e o frontend
+mostra-o na página pública `/documentacao`. É a mesma fonte para a página e para o ficheiro,
+por isso não há duas versões a divergir.
 
 ---
 
@@ -637,6 +638,7 @@ Prefixo `/api`. Autenticação por cookie de sessão. Respostas de erro: `{ erro
 | Método | Rota | Auth | Descrição |
 | --- | --- | --- | --- |
 | GET | `/api/health` | — | `SELECT 1`; `{ ok, database }`; 503 se a BD falhar. |
+| GET | `/api/public/documentacao` | — | Devolve o `DOCUMENTACAO_NETLAB_ACADEMY.md` como `text/markdown`. Com `?download=1` envia `Content-Disposition: attachment`. **Público** (sem sessão). |
 
 ### 8.2 Autenticação
 
@@ -758,6 +760,7 @@ Lógica:
 | `/perfil` | Perfil | Nome, palavra-passe, nível, XP, métricas. |
 | `/professor` | Professor | Só `teacher` (verificado também no servidor). |
 | `/partilhar/:slug` | Projeto partilhado | **Público**, antes do gate; vista de leitura. |
+| `/documentacao` | Documentação técnica | **Público**, antes do gate; lê `GET /api/public/documentacao` e tem ligação de download do Markdown. |
 
 ### 9.3 Fluxo de autenticação no cliente
 
@@ -997,7 +1000,74 @@ tocar (bloco → posição), com cronómetro opcional e melhor pontuação por n
 
 ---
 
-## 14. Glossário rápido
+## 14. Estado de implementação — o que está pronto e o que falta
+
+Esta secção separa o que **existe e funciona hoje no código** do que **não existe** ou está
+apenas guardado sem efeito prático. Resulta da leitura do código da versão documentada
+(commit `4721b87`). O repositório **não tem suíte de testes automatizados nem pipeline de CI**,
+por isso não há resultados de testes automáticos a citar; as verificações descritas em
+`AGENTS.md` foram feitas manualmente, com `curl` e scripts Node pontuais no contentor `api`.
+
+### 14.1 Implementado e funcional
+
+| Área | O que existe |
+| --- | --- |
+| Autenticação | Registo, login, logout, recuperação e alteração de palavra-passe; sessões em base de dados com cookie HttpOnly; scrypt; registo força sempre `student`. |
+| Perfil | Nome, palavra-passe, nível, XP e métricas de progresso. |
+| Projetos | Criar, listar, abrir, renomear, apagar; gravação integral da topologia; desfazer/refazer; partilha pública por `slug` em `/partilhar/:slug`. |
+| Editor de topologias | 20 equipamentos, 6 tipos de cabo, arrastar com pointer events, zoom/pan/pinch, painel de configuração, validação de portas e cabos. |
+| Configuração | IP/máscara/gateway, VLANs e trunks, rotas estáticas, DHCP/DNS/HTTP/HTTPS/FTP, Wi‑Fi (SSID/canal/segurança), interfaces administrativamente `up`/`down`. |
+| Motor de simulação | Grafo físico e L2, VLANs por switch do caminho, tabela de rotas com longest prefix match, ARP/next-hop, ping, tracert, PDU simples e complexo, DHCP (DORA), DNS e serviços. |
+| CLI e terminal | Modos e comandos estilo IOS (`show ip route`, `interface`, `ip address`, `no shutdown`, `ip route`, `write memory`…), estado da sessão guardado (`cliInterface`). |
+| NETBOT | Diagnóstico determinístico por intenções, com explicação e sugestão; aplica configurações só depois do clique em “Aplicar”. |
+| Aprendizagem | 5 cursos / 40 lições, 10 laboratórios avaliados automaticamente (0–20), 5 avaliações corrigidas no servidor, progresso, XP e nível. |
+| Jogo | DESAFIO OSI com 4 níveis. |
+| Área do professor | Listagem de alunos, submissões e criação/edição de exercícios, com verificação de permissão no servidor. |
+| Exportação | Relatório PNG da topologia e exportação JSON do laboratório. |
+| Documentação pública | Página `/documentacao` (sem autenticação) e ficheiro Markdown servido por `GET /api/public/documentacao`. |
+
+### 14.2 Não implementado ou apenas parcial
+
+| Tema | Situação real |
+| --- | --- |
+| **Testes automatizados e CI** | Não existem. Não há ficheiros de teste nem pipeline; qualquer alteração é validada manualmente. |
+| **Limitação de tentativas (rate limiting)** | Não existe no login, registo ou recuperação de palavra-passe. |
+| **Envio de e-mail** | Não há servidor de e-mail. A recuperação de palavra-passe devolve o código na própria resposta HTTP. |
+| **NAT** | `ip nat inside/outside` é guardado em `config.nat`/`natRole`, mas o motor **não traduz endereços**; não afeta o encaminhamento. |
+| **ACL** | O campo `config.acl` existe, mas **não é aplicado** pelo motor: nenhum pacote é filtrado. |
+| **Serviço de e-mail na simulação** | Existe na configuração, mas não há protocolo de e-mail no PDU nem botão no navegador simulado. |
+| **Multilayer switch** | Não encaminha L3 no motor atual. |
+| **Segurança Wi‑Fi** | A palavra-passe/segurança não é validada; só a existência de SSID conta. |
+| **Velocidade/duplex** | Apenas informativos; não alteram latência nem débito. |
+| **Emulação real de equipamentos** | Não existe: nenhum sistema operativo de fabricante é executado; tudo é calculado a partir da topologia. |
+| **XP por tentativa** | Cada submissão de laboratório soma XP e minutos, mesmo que a nota não melhore (o progresso guarda a melhor nota). |
+| **Catálogo de equipamentos** | Duplicado em `api/src/catalog.js` e `web/src/lib/catalog.js`; tem de ser mantido em sincronia à mão. |
+| **Conta de professor** | Não é criada pelo seed; o perfil é atribuído diretamente na base de dados pela instituição. |
+| **Idioma** | Apenas português de Portugal; não há camada de internacionalização. |
+| **Observabilidade** | Apenas `console.log`/`console.error`; não há métricas, tracing nem alertas. |
+| **Cópias de segurança** | Não há rotina de backup da base de dados no projeto. |
+
+### 14.3 Recomendações, por prioridade
+
+1. **Testes do motor.** O motor (`api/src/engine`) é determinístico e não depende da base de
+   dados; uma suíte com Node + `node:test` cobriria IP, VLANs, rotas, DHCP, PDU e avaliação, e
+   permitiria um pipeline de CI mínimo.
+2. **Rate limiting** no login, registo e recuperação, para travar ataques de força bruta.
+3. **Envio real de e-mail** para a recuperação de palavra-passe, substituindo a devolução do
+   código na resposta.
+4. **ACL e NAT no motor**, abrindo caminho ao laboratório de firewall que o produto já sugere.
+5. **Catálogo único.** Extrair o catálogo para um pacote partilhado entre `api` e `web`, evitando
+   divergências.
+6. **XP apenas na melhoria de nota**, ou um limite por laboratório, para não premiar tentativas
+   repetidas.
+7. **Encaminhamento L3 no multilayer switch** e validação da segurança Wi‑Fi.
+8. **Backup da base de dados** e um endpoint de exportação administrativa.
+9. **Observabilidade mínima**: registo estruturado e um endpoint de estado já existe
+   (`/api/health`); métricas seriam o passo seguinte.
+
+---
+
+## 15. Glossário rápido
 
 - **LAN / WAN:** rede local / rede de longa distância.
 - **IP / máscara:** identidade lógica e divisão rede/host.
@@ -1013,7 +1083,7 @@ tocar (bloco → posição), com cronómetro opcional e melhor pontuação por n
 
 ---
 
-## 15. Resumo mínimo para colar como contexto
+## 16. Resumo mínimo para colar como contexto
 
 > NETLAB ACADEMY é uma plataforma educativa de redes (React 18 + Vite no frontend, Express +
 > PostgreSQL no backend, Docker Compose, sem serviços externos). O aluno constrói topologias com

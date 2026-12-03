@@ -13,6 +13,7 @@ import OsiGame from './pages/OsiGame.jsx'
 import Profile from './pages/Profile.jsx'
 import Teacher from './pages/Teacher.jsx'
 import SharedProject from './pages/SharedProject.jsx'
+import Documentation from './pages/Documentation.jsx'
 import SimulatorPage from './components/sim/SimulatorPage.jsx'
 import { Spinner } from './components/ui.jsx'
 
@@ -29,6 +30,9 @@ function NotFound() {
 function Shell() {
   const { user, loading, logout } = useAuth()
   const { path, navigate } = useRouter()
+
+  // Documentação técnica: página pública, sem autenticação.
+  if (path === '/documentacao') return <Documentation />
 
   const shared = path.match(/^\/partilhar\/([a-z0-9]+)$/i)
   if (shared) return <SharedProject slug={shared[1]} />
